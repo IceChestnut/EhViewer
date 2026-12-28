@@ -264,6 +264,15 @@ object EhEngine {
         }
     }
 
+    suspend fun getGalleryNewerVersions(gid: Long, token: String?): List<GalleryInfo> {
+        val token = token ?: return emptyList()
+        val url = EhUrl.getGalleryDetailUrl(gid, token, 0, false, true)
+        Log.d(TAG, url)
+        return EhRequestBuilder(url, EhUrl.referer).executeAndParsingWith {
+            GalleryDetailParser.parseNewerVersions(this)
+        }
+    }
+
     suspend fun getPreviewSet(url: String): Pair<PreviewSet, Int> {
         val referer = EhUrl.referer
         Log.d(TAG, url)

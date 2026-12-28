@@ -51,6 +51,11 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_clean_old_versions"
+        android:title="@string/download_clean_old_versions"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_open_download_labels"
         android:title="@string/download_labels"
         app:showAsAction="never" />

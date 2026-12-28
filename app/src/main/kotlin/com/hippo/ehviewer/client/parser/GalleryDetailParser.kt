@@ -25,6 +25,7 @@ import com.hippo.ehviewer.client.data.BaseGalleryInfo
 import com.hippo.ehviewer.client.data.GalleryComment
 import com.hippo.ehviewer.client.data.GalleryCommentList
 import com.hippo.ehviewer.client.data.GalleryDetail
+import com.hippo.ehviewer.client.data.GalleryInfo
 import com.hippo.ehviewer.client.data.GalleryTagGroup
 import com.hippo.ehviewer.client.data.LargePreviewSet
 import com.hippo.ehviewer.client.data.NormalPreviewSet
@@ -234,19 +235,34 @@ object GalleryDetailParser {
 
         // Newer version
         d.getElementById("gnd")?.run {
-            val dates = PATTERN_NEWER_DATE.findAll(body).map { it.groupValues[1] }.toList()
-            select("a").forEachIndexed { index, element ->
-                val gi = BaseGalleryInfo()
-                val result = GalleryDetailUrlParser.parse(element.attr("href"))
-                if (result != null) {
-                    gi.gid = result.gid
-                    gi.token = result.token
-                    gi.title = element.text().trim()
-                    gi.posted = dates[index]
-                    gd.newerVersions.add(gi)
-                }
+            gd.newerVersions.addAll(parseNewerVersions(this, body))
+        }
+    }
+
+    /**
+     * Parses the "Newer Version" block of a gallery detail page.
+     */
+    fun parseNewerVersions(body: String): List<GalleryInfo> {
+        val d = Jsoup.parse(body)
+        val gnd = d.getElementById("gnd") ?: return emptyList()
+        return parseNewerVersions(gnd, body)
+    }
+
+    private fun parseNewerVersions(gnd: Element, body: String): List<GalleryInfo> {
+        val dates = PATTERN_NEWER_DATE.findAll(body).map { it.groupValues[1] }.toList()
+        val result = ArrayList<GalleryInfo>()
+        gnd.select("a").forEachIndexed { index, element ->
+            val gi = BaseGalleryInfo()
+            val parsed = GalleryDetailUrlParser.parse(element.attr("href"))
+            if (parsed != null) {
+                gi.gid = parsed.gid
+                gi.token = parsed.token
+                gi.title = element.text().trim()
+                gi.posted = dates.getOrNull(index)
+                result.add(gi)
             }
         }
+        return result
     }
 
     private fun parseDetailInfo(gd: GalleryDetail, e: Element) {

@@ -380,6 +380,15 @@
     <string name="download_sort_shuffle">Random</string>
     <string name="download_reset_reading_progress">Reset reading progress</string>
     <string name="reset_reading_progress_message">Reset the reading progress of all downloaded galleries?</string>
+    <string name="download_clean_old_versions">Clean old versions</string>
+    <string name="download_clean_old_versions_none">No old versions found</string>
+    <string name="download_clean_old_versions_title">Old versions of downloaded galleries</string>
+    <string name="download_clean_old_versions_message">%d old version(s) found. Select the ones to clean.</string>
+    <string name="download_clean_old_versions_check_text">Delete image files</string>
+    <string name="download_clean_old_versions_cleaned">Cleaned %d old version(s)</string>
+    <string name="download_clean_old_versions_scanning">Scanning downloaded galleries…</string>
+    <string name="download_clean_old_versions_quota">Image quota exceeded (509). Scan stopped, please try again later.</string>
+    <string name="download_clean_old_versions_new_version">Newer version: %s</string>
     <!-- Download Fab Action -->
     <string name="download_remove_dialog_message_2">Remove %d items from download list ?</string>
     <!-- Download Labels -->

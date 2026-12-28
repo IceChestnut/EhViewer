@@ -70,6 +70,25 @@ object EhDB {
         db.downloadsDao().delete(downloadInfo)
     }
 
+    /**
+     * Gids of old-version candidates, from the optional OLD_VERSION_CANDIDATE
+     * table written by an offline pre-analysis. Returns null when the table
+     * does not exist (caller should fall back to scanning everything).
+     */
+    @Synchronized
+    fun oldVersionCandidateGids(): Set<Long>? {
+        val sql = db.openHelper.readableDatabase
+        val exists = sql.query(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'OLD_VERSION_CANDIDATE'",
+        ).use { it.moveToFirst() }
+        if (!exists) return null
+        return sql.query("SELECT GID FROM OLD_VERSION_CANDIDATE").use { cursor ->
+            buildSet {
+                while (cursor.moveToNext()) add(cursor.getLong(0))
+            }
+        }
+    }
+
     @get:Synchronized
     val allDownloadDirname: List<DownloadDirname>
         get() = db.downloadDirnameDao().list()

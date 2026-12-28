@@ -112,6 +112,15 @@
     <string name="default_download_label_name">默认</string>
     <string name="remember_download_label">记住下载标签</string>
     <string name="added_to_download_list">已添加至下载列表</string>
+    <string name="download_clean_old_versions">清理旧版本</string>
+    <string name="download_clean_old_versions_none">未发现旧版本</string>
+    <string name="download_clean_old_versions_title">已下载画廊的旧版本</string>
+    <string name="download_clean_old_versions_message">发现 %d 个旧版本，选择要清理的项。</string>
+    <string name="download_clean_old_versions_check_text">同时删除图片文件</string>
+    <string name="download_clean_old_versions_cleaned">已清理 %d 个旧版本</string>
+    <string name="download_clean_old_versions_scanning">正在扫描已下载画廊…</string>
+    <string name="download_clean_old_versions_quota">已触发图片配额限制（509），扫描已中止，请稍后再试。</string>
+    <string name="download_clean_old_versions_new_version">新版本：%s</string>
     <string name="download_remove_dialog_title">移除下载项</string>
     <string name="download_remove_dialog_message">从下载列表移除 %s ？</string>
     <string name="download_remove_dialog_check_text">同时删除图片文件</string>

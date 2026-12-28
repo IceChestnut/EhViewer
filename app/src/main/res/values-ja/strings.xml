@@ -107,6 +107,15 @@
     <string name="default_download_label_name">デフォルト</string>
     <string name="remember_download_label">ダウンロードラベルを記憶</string>
     <string name="added_to_download_list">ダウンロードリストに追加しました</string>
+    <string name="download_clean_old_versions">古いバージョンを整理</string>
+    <string name="download_clean_old_versions_none">古いバージョンは見つかりませんでした</string>
+    <string name="download_clean_old_versions_title">ダウンロード済みギャラリーの古いバージョン</string>
+    <string name="download_clean_old_versions_message">%d 件の古いバージョンが見つかりました。整理する項目を選択してください。</string>
+    <string name="download_clean_old_versions_check_text">画像ファイルも削除</string>
+    <string name="download_clean_old_versions_cleaned">%d 件の古いバージョンを整理しました</string>
+    <string name="download_clean_old_versions_scanning">ダウンロード済みギャラリーをスキャン中…</string>
+    <string name="download_clean_old_versions_quota">画像の上限（509）に達しました。スキャンを中止しました。後でもう一度お試しください。</string>
+    <string name="download_clean_old_versions_new_version">新しいバージョン：%s</string>
     <string name="download_remove_dialog_title">ダウンロードを削除</string>
     <string name="download_remove_dialog_message">ダウンロードリストから「%s」を削除しますか？</string>
     <string name="download_remove_dialog_check_text">画像ファイルを削除</string>
