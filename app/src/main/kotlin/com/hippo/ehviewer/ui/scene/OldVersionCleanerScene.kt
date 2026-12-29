@@ -206,8 +206,7 @@ class OldVersionCleanerScene :
 
     override fun onUpdateLabels() {}
 
-    private fun pendingCount(): Int =
-        DownloadManager.allDownloadInfoList.count { it.updateState == DownloadInfo.UPDATE_STATE_UNKNOWN }
+    private fun pendingCount(): Int = DownloadManager.allDownloadInfoList.count { it.updateState == DownloadInfo.UPDATE_STATE_UNKNOWN }
 
     private fun safeOldGids(): Set<Long> = groups
         .asSequence()

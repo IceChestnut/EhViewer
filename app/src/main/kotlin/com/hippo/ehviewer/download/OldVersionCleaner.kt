@@ -376,8 +376,7 @@ object OldVersionCleaner {
         return message.contains("509")
     }
 
-    private fun isGalleryUnavailable(e: Throwable): Boolean =
-        e is GalleryNotAvailableException || (e is StatusCodeException && e.responseCode == 404)
+    private fun isGalleryUnavailable(e: Throwable): Boolean = e is GalleryNotAvailableException || (e is StatusCodeException && e.responseCode == 404)
 
     /**
      * Deletes the given old-version entries from the download list (on the UI
