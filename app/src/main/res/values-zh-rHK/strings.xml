@@ -115,7 +115,7 @@
     <string name="download_clean_old_versions">清理舊版本</string>
     <string name="download_clean_old_versions_none">沒有發現舊版本</string>
     <string name="download_clean_old_versions_title">已下載畫廊的舊版本</string>
-    <string name="download_clean_old_versions_message">發現 %d 個舊版本，選擇要清理的項目。</string>
+    <string name="download_clean_old_versions_message">確定清理已選的 %d 個舊版本？</string>
     <string name="download_clean_old_versions_check_text">同時刪除圖片檔案</string>
     <string name="download_clean_old_versions_cleaned">已清理 %d 個舊版本</string>
     <string name="download_clean_old_versions_quota">已觸發圖片配額限制（509），掃描已中止，請稍後再試。</string>
@@ -125,6 +125,11 @@
     <string name="download_clean_old_versions_scan_done">掃描完成：已掃描 %1$d，發現 %2$d 個舊版本</string>
     <string name="download_clean_old_versions_no_pending">沒有待分析的畫廊</string>
     <string name="download_clean_old_versions_clean_selected">清理已選 (%d)</string>
+    <string name="download_clean_old_versions_clean_selected_size">清理已選 (%1$d · %2$s)</string>
+    <string name="download_clean_old_versions_select_safe">勾選安全項 (%d)</string>
+    <string name="download_clean_old_versions_expand_all">全部展開</string>
+    <string name="download_clean_old_versions_collapse_all">全部折疊</string>
+    <string name="download_clean_old_versions_download_newest">下載</string>
     <string name="download_clean_old_versions_old_tag">舊版本</string>
     <string name="download_clean_old_versions_group_old_count">舊版本：%d 個</string>
     <string name="download_clean_old_versions_not_downloaded">最新版未下載</string>

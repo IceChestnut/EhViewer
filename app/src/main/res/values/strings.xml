@@ -383,7 +383,7 @@
     <string name="download_clean_old_versions">Clean old versions</string>
     <string name="download_clean_old_versions_none">No old versions found</string>
     <string name="download_clean_old_versions_title">Old versions of downloaded galleries</string>
-    <string name="download_clean_old_versions_message">%d old version(s) found. Select the ones to clean.</string>
+    <string name="download_clean_old_versions_message">Clean %d selected old version(s)?</string>
     <string name="download_clean_old_versions_check_text">Delete image files</string>
     <string name="download_clean_old_versions_cleaned">Cleaned %d old version(s)</string>
     <string name="download_clean_old_versions_quota">Image quota exceeded (509). Scan stopped, please try again later.</string>
@@ -393,6 +393,11 @@
     <string name="download_clean_old_versions_scan_done">Scan done: %1$d scanned, %2$d old version(s) found</string>
     <string name="download_clean_old_versions_no_pending">No pending galleries to scan</string>
     <string name="download_clean_old_versions_clean_selected">Clean selected (%d)</string>
+    <string name="download_clean_old_versions_clean_selected_size">Clean selected (%1$d · %2$s)</string>
+    <string name="download_clean_old_versions_select_safe">Select safe (%d)</string>
+    <string name="download_clean_old_versions_expand_all">Expand all</string>
+    <string name="download_clean_old_versions_collapse_all">Collapse all</string>
+    <string name="download_clean_old_versions_download_newest">Download</string>
     <string name="download_clean_old_versions_old_tag">Old version</string>
     <string name="download_clean_old_versions_group_old_count">Old versions: %d</string>
     <string name="download_clean_old_versions_not_downloaded">Latest not downloaded</string>

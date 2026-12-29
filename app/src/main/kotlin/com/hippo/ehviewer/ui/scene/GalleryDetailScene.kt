@@ -104,6 +104,7 @@ import com.hippo.ehviewer.dao.Filter
 import com.hippo.ehviewer.download.DownloadManager as EhDownloadManager
 import com.hippo.ehviewer.download.DownloadManager.DownloadInfoListener
 import com.hippo.ehviewer.download.DownloadService
+import com.hippo.ehviewer.download.OldVersionCleaner
 import com.hippo.ehviewer.spider.SpiderDen
 import com.hippo.ehviewer.spider.SpiderInfo
 import com.hippo.ehviewer.spider.SpiderQueen
@@ -1517,6 +1518,7 @@ class GalleryDetailScene :
 
     private fun onGetGalleryDetailSuccess(result: GalleryDetail) {
         mGalleryDetail = result
+        OldVersionCleaner.onGalleryDetailLoaded(result)
         updateDownloadState()
         adjustViewVisibility(STATE_NORMAL, true)
         bindViewSecond()
