@@ -125,8 +125,7 @@ class OldVersionCleanerScene : ToolbarScene() {
         onBackPressed()
     }
 
-    private fun pendingCount(): Int =
-        DownloadManager.allDownloadInfoList.count { it.updateState == DownloadInfo.UPDATE_STATE_UNKNOWN }
+    private fun pendingCount(): Int = DownloadManager.allDownloadInfoList.count { it.updateState == DownloadInfo.UPDATE_STATE_UNKNOWN }
 
     private fun rebuild() {
         val groups = OldVersionCleaner.loadGroups()
