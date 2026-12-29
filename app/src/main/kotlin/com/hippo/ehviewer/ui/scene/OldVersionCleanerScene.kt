@@ -40,6 +40,7 @@ import com.hippo.ehviewer.EhApplication.Companion.application
 import com.hippo.ehviewer.R
 import com.hippo.ehviewer.Settings
 import com.hippo.ehviewer.client.EhEngine
+import com.hippo.ehviewer.client.EhUrl
 import com.hippo.ehviewer.client.EhUtils
 import com.hippo.ehviewer.client.data.GalleryInfo
 import com.hippo.ehviewer.client.getThumbKey
@@ -348,7 +349,7 @@ class OldVersionCleanerScene :
         if (!downloadingGids.add(gid)) return
         submitRows()
         lifecycleScope.launchIO {
-            val result = runSuspendCatching { EhEngine.getGalleryDetail(gid, token) }
+            val result = runSuspendCatching { EhEngine.getGalleryDetail(EhUrl.getGalleryDetailUrl(gid, token)) }
             withUIContext {
                 downloadingGids.remove(gid)
                 val detail = result.getOrNull()
