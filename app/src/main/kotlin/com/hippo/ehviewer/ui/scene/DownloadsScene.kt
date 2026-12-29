@@ -19,7 +19,6 @@ import android.annotation.SuppressLint
 import android.content.DialogInterface
 import android.content.Intent
 import android.os.Bundle
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.MotionEvent
@@ -63,7 +62,6 @@ import com.hippo.ehviewer.download.DownloadManager
 import com.hippo.ehviewer.download.DownloadManager.DownloadInfoListener
 import com.hippo.ehviewer.download.DownloadService
 import com.hippo.ehviewer.download.DownloadService.Companion.clear
-import com.hippo.ehviewer.download.OldVersionCleaner
 import com.hippo.ehviewer.spider.DownloadInfoMagics.encodeMagicRequest
 import com.hippo.ehviewer.spider.SpiderDen
 import com.hippo.ehviewer.ui.GalleryActivity
@@ -72,7 +70,6 @@ import com.hippo.scene.Announcer
 import com.hippo.util.launchIO
 import com.hippo.util.launchNonCancellable
 import com.hippo.util.launchUI
-import com.hippo.util.withUIContext
 import com.hippo.view.ViewTransition
 import com.hippo.widget.FabLayout
 import com.hippo.widget.FabLayout.OnClickFabListener
@@ -401,78 +398,11 @@ class DownloadsScene :
                 true
             }
             R.id.action_clean_old_versions -> {
-                showCleanOldVersionsDialog()
+                startScene(Announcer(OldVersionCleanerScene::class.java))
                 true
             }
             else -> false
         }
-    }
-
-    private fun showCleanOldVersionsDialog() {
-        val context = context ?: return
-        val dialog = AlertDialog.Builder(context)
-            .setMessage(R.string.download_clean_old_versions_scanning)
-            .setCancelable(false)
-            .show()
-        lifecycleScope.launchIO {
-            val result = runCatching { OldVersionCleaner.findOldVersions() }.getOrElse {
-                Log.e(TAG, "Error", it)
-                OldVersionCleaner.ScanResult(emptyList(), false)
-            }
-            withUIContext {
-                dialog.dismiss()
-                when {
-                    result.quotaReached -> showTip(R.string.download_clean_old_versions_quota, LENGTH_LONG)
-                    result.items.isEmpty() -> showTip(R.string.download_clean_old_versions_none, LENGTH_SHORT)
-                    else -> showOldVersionListDialog(result.items)
-                }
-            }
-        }
-    }
-
-    private fun showOldVersionListDialog(items: List<OldVersionCleaner.OldVersionItem>) {
-        val context = context ?: return
-        val titles = items.map {
-            getString(
-                R.string.download_clean_old_versions_new_version,
-                it.newInfo.title ?: "",
-            ) + "\n" + (it.oldInfo.title ?: "")
-        }
-        val checked = BooleanArray(items.size) { true }
-        AlertDialog.Builder(context)
-            .setTitle(R.string.download_clean_old_versions_title)
-            .setMultiChoiceItems(titles.toTypedArray(), checked) { _, which, isChecked ->
-                checked[which] = isChecked
-            }
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                val selected = items.filterIndexed { index, _ -> checked[index] }
-                if (selected.isNotEmpty()) {
-                    val builder = CheckBoxDialogBuilder(
-                        context,
-                        getString(R.string.download_clean_old_versions_message, selected.size),
-                        getString(R.string.download_clean_old_versions_check_text),
-                        Settings.removeImageFiles,
-                    )
-                    builder.setTitle(R.string.download_clean_old_versions_title)
-                        .setPositiveButton(android.R.string.ok) { _, _ ->
-                            val deleteFiles = builder.isChecked
-                            Settings.putRemoveImageFiles(deleteFiles)
-                            lifecycleScope.launchIO {
-                                OldVersionCleaner.clean(selected, deleteFiles)
-                                withUIContext {
-                                    showTip(
-                                        getString(R.string.download_clean_old_versions_cleaned, selected.size),
-                                        LENGTH_SHORT,
-                                    )
-                                }
-                            }
-                        }
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .show()
-                }
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
     }
 
     private fun showFilterTitleDialog() {
@@ -1148,7 +1078,6 @@ class DownloadsScene :
     }
 
     companion object {
-        private val TAG = DownloadsScene::class.java.simpleName
         const val KEY_GID = "gid"
         const val KEY_ACTION = "action"
         const val ACTION_CLEAR_DOWNLOAD_SERVICE = "clear_download_service"

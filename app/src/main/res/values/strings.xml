@@ -386,9 +386,17 @@
     <string name="download_clean_old_versions_message">%d old version(s) found. Select the ones to clean.</string>
     <string name="download_clean_old_versions_check_text">Delete image files</string>
     <string name="download_clean_old_versions_cleaned">Cleaned %d old version(s)</string>
-    <string name="download_clean_old_versions_scanning">Scanning downloaded galleries…</string>
     <string name="download_clean_old_versions_quota">Image quota exceeded (509). Scan stopped, please try again later.</string>
     <string name="download_clean_old_versions_new_version">Newer version: %s</string>
+    <string name="download_clean_old_versions_scan">Scan pending (%d)</string>
+    <string name="download_clean_old_versions_scanning_progress">Scanning %1$d / %2$d</string>
+    <string name="download_clean_old_versions_scan_done">Scan done: %1$d scanned, %2$d old version(s) found</string>
+    <string name="download_clean_old_versions_no_pending">No pending galleries to scan</string>
+    <string name="download_clean_old_versions_clean_selected">Clean selected (%d)</string>
+    <string name="download_clean_old_versions_old_tag">Old version</string>
+    <string name="download_clean_old_versions_group_old_count">Old versions: %d</string>
+    <string name="download_clean_old_versions_view_detail">View detail</string>
+    <string name="download_clean_old_versions_stop">Stop</string>
     <!-- Download Fab Action -->
     <string name="download_remove_dialog_message_2">Remove %d items from download list ?</string>
     <!-- Download Labels -->

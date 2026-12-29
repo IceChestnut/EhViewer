@@ -265,6 +265,32 @@ object GalleryDetailParser {
         return result
     }
 
+    /**
+     * Info the old-version scanner needs from a gallery detail page: the
+     * "Newer Version" list and the gid of the parent gallery (the older
+     * version this gallery is a newer version of).
+     */
+    class ScanInfo(
+        val newerVersions: List<GalleryInfo>,
+        val parentGid: Long?,
+    )
+
+    fun parseScanInfo(body: String): ScanInfo {
+        val d = Jsoup.parse(body)
+        val gnd = d.getElementById("gnd")
+        val newer = if (gnd != null) parseNewerVersions(gnd, body) else emptyList()
+        return ScanInfo(newer, parseParentGid(d))
+    }
+
+    private fun parseParentGid(d: Document): Long? {
+        for (td in d.select("td.gdt1")) {
+            if (!td.text().trim().startsWith("Parent")) continue
+            val link = td.parent()?.selectFirst("a") ?: return null
+            return GalleryDetailUrlParser.parse(link.attr("href"))?.gid
+        }
+        return null
+    }
+
     private fun parseDetailInfo(gd: GalleryDetail, e: Element) {
         val es = e.children()
         if (es.size < 2) {

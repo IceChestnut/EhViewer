@@ -21,10 +21,12 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [BookmarkInfo::class, DownloadInfo::class, DownloadLabel::class, DownloadDirname::class, Filter::class, HistoryInfo::class, LocalFavoriteInfo::class, QuickSearch::class],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 abstract class EhDatabase : RoomDatabase() {
@@ -38,9 +40,25 @@ abstract class EhDatabase : RoomDatabase() {
     abstract fun quickSearchDao(): QuickSearchDao
 }
 
+internal val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE DOWNLOADS ADD COLUMN `UPDATE_STATE` INTEGER NOT NULL DEFAULT -1")
+        db.execSQL("ALTER TABLE DOWNLOADS ADD COLUMN `NEWER_GID` INTEGER")
+        // Seed from the offline pre-analysis candidate table when it exists:
+        // candidates stay "not analyzed", everything else is treated as analyzed.
+        val hasCandidates = db.query(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'OLD_VERSION_CANDIDATE'",
+        ).use { it.moveToFirst() }
+        if (hasCandidates) {
+            db.execSQL("UPDATE DOWNLOADS SET `UPDATE_STATE` = 0 WHERE GID NOT IN (SELECT GID FROM OLD_VERSION_CANDIDATE)")
+        }
+    }
+}
+
 fun buildMainDB(context: Context): EhDatabase {
     // TODO: Remove allowMainThreadQueries
     return Room.databaseBuilder(context, EhDatabase::class.java, "eh.db")
         .allowMainThreadQueries()
+        .addMigrations(MIGRATION_4_5)
         .build()
 }

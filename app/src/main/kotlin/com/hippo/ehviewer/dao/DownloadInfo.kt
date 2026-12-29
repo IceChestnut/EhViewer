@@ -39,6 +39,17 @@ class DownloadInfo() : BaseGalleryInfo() {
     @ColumnInfo(name = "LABEL")
     var label: String? = null
 
+    /**
+     * Result of the old-version analysis.
+     * -1 = not analyzed yet, 0 = analyzed, no newer version, 1 = analyzed, has a newer version (to clean)
+     */
+    @ColumnInfo(name = "UPDATE_STATE", defaultValue = "-1")
+    var updateState: Int = UPDATE_STATE_UNKNOWN
+
+    /** The newer version gid this gallery is an old version of (only when [updateState] == UPDATE_STATE_HAS_NEWER). */
+    @ColumnInfo(name = "NEWER_GID")
+    var newerGid: Long? = null
+
     @Ignore
     var speed: Long = 0
 
@@ -65,5 +76,9 @@ class DownloadInfo() : BaseGalleryInfo() {
         const val STATE_DOWNLOAD = 2
         const val STATE_FINISH = 3
         const val STATE_FAILED = 4
+
+        const val UPDATE_STATE_UNKNOWN = -1
+        const val UPDATE_STATE_NONE = 0
+        const val UPDATE_STATE_HAS_NEWER = 1
     }
 }

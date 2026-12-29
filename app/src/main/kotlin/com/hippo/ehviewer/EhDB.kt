@@ -30,6 +30,7 @@ import com.hippo.ehviewer.dao.EhDatabase
 import com.hippo.ehviewer.dao.Filter
 import com.hippo.ehviewer.dao.HistoryInfo
 import com.hippo.ehviewer.dao.LocalFavoriteInfo
+import com.hippo.ehviewer.dao.MIGRATION_4_5
 import com.hippo.ehviewer.dao.QuickSearch
 import com.hippo.ehviewer.download.DownloadManager
 import com.hippo.unifile.UniFile
@@ -68,25 +69,6 @@ object EhDB {
     @Synchronized
     fun removeDownloadInfo(downloadInfo: DownloadInfo) {
         db.downloadsDao().delete(downloadInfo)
-    }
-
-    /**
-     * Gids of old-version candidates, from the optional OLD_VERSION_CANDIDATE
-     * table written by an offline pre-analysis. Returns null when the table
-     * does not exist (caller should fall back to scanning everything).
-     */
-    @Synchronized
-    fun oldVersionCandidateGids(): Set<Long>? {
-        val sql = db.openHelper.readableDatabase
-        val exists = sql.query(
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'OLD_VERSION_CANDIDATE'",
-        ).use { it.moveToFirst() }
-        if (!exists) return null
-        return sql.query("SELECT GID FROM OLD_VERSION_CANDIDATE").use { cursor ->
-            buildSet {
-                while (cursor.moveToNext()) add(cursor.getLong(0))
-            }
-        }
     }
 
     @get:Synchronized
@@ -413,6 +395,7 @@ object EhDB {
         val tmpDBName = "tmp.db"
         runCatching {
             val oldDB = databaseBuilder(context, EhDatabase::class.java, tmpDBName)
+                .addMigrations(MIGRATION_4_5)
                 .createFromInputStream { context.contentResolver.openInputStream(uri) }.build()
             // Download label
             val manager = DownloadManager
