@@ -21,40 +21,40 @@ import android.util.Log
 import com.hippo.ehviewer.EhDB
 import com.hippo.ehviewer.Settings
 import com.hippo.ehviewer.client.EhEngine
+import com.hippo.ehviewer.client.data.BaseGalleryInfo
+import com.hippo.ehviewer.client.data.GalleryInfo
 import com.hippo.ehviewer.client.exception.QuotaExceededException
 import com.hippo.ehviewer.client.parser.GalleryDetailParser
 import com.hippo.ehviewer.dao.DownloadInfo
 import com.hippo.ehviewer.spider.SpiderDen
 import com.hippo.network.StatusCodeException
+import com.hippo.util.launchIO
+import com.hippo.util.runSuspendCatching
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.TimeSource
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.sync.withPermit
 
 /**
  * Scans the download list for galleries that have a newer version, records the
- * result on the download entries (DownloadInfo.updateState / newerGid) and
+ * result on the download entries (DownloadInfo.updateState / newerGid ...) and
  * cleans the old versions the user selected.
  *
- * The scan is throttled: it reuses the configured download delay and stops
- * asking the site as soon as the quota is hit (509).
+ * The site exposes the "newer version" relation on both sides: the older
+ * gallery's page has a "Newer Version" list (gnd), the newer gallery's page
+ * has a Parent field. Both are used here; no title similarity search.
+ *
+ * Requests are throttled with the configured download delay and stop as soon
+ * as the quota is hit (509).
  */
 object OldVersionCleaner {
     private const val TAG = "OldVersionCleaner"
-    private const val MAX_CONCURRENT = 2
-    private const val MAX_TITLE_CANDIDATES = 16
+    private const val MAX_PARENT_DEPTH = 8
 
-    /** A newest downloaded gallery and the older versions found for it. */
     class OldVersionGroup(
-        val newest: DownloadInfo,
+        val newest: GalleryInfo,
+        val newestDownloaded: Boolean,
         val oldVersions: List<DownloadInfo>,
     )
 
@@ -64,145 +64,186 @@ object OldVersionCleaner {
         val quotaReached: Boolean,
     )
 
+    private val paceLock = Mutex()
+    private var lastRequest = TimeSource.Monotonic.markNow()
+
+    private suspend fun pace() {
+        val delayMs = Settings.downloadDelay.coerceAtLeast(0).toLong()
+        paceLock.withLock {
+            val wait = delayMs - lastRequest.elapsedNow().inWholeMilliseconds
+            if (wait > 0) delay(wait)
+            lastRequest = TimeSource.Monotonic.markNow()
+        }
+    }
+
     /** Builds the groups (newest + its old versions) from the persisted state. */
     fun loadGroups(): List<OldVersionGroup> {
         val all = DownloadManager.allDownloadInfoList.toList()
         val byGid = all.associateBy { it.gid }
         return all
-            .filter { it.updateState == DownloadInfo.UPDATE_STATE_HAS_NEWER }
-            .groupBy { it.newerGid }
-            .mapNotNull { (newerGid, olds) ->
-                val newest = newerGid?.let(byGid::get) ?: return@mapNotNull null
-                OldVersionGroup(newest, olds)
+            .filter { it.updateState == DownloadInfo.UPDATE_STATE_HAS_NEWER && it.newerGid != null }
+            .groupBy { it.newerGid!! }
+            .map { (newerGid, olds) ->
+                val downloaded = byGid[newerGid]
+                if (downloaded != null) {
+                    OldVersionGroup(downloaded, true, olds)
+                } else {
+                    OldVersionGroup(
+                        BaseGalleryInfo(
+                            gid = newerGid,
+                            token = olds.first().newerToken,
+                            title = olds.first().newerTitle,
+                        ),
+                        false,
+                        olds,
+                    )
+                }
             }
-            .sortedBy { it.newest.time }
+            .sortedBy { it.newest.title.orEmpty() }
     }
 
     /**
      * Scans all download entries that have not been analyzed yet
-     * (updateState == UPDATE_STATE_UNKNOWN) and records what it finds.
+     * (updateState == UPDATE_STATE_UNKNOWN), oldest first. Results are written
+     * to the download entries as they are found; gids whose state is set by an
+     * earlier result are not requested again.
      * [onProgress] is called after each entry; [onFound] when something new
-     * was marked as an old version. Both are called on a coroutine thread.
+     * was marked. Both are called on a coroutine thread.
      */
     suspend fun scanPending(
         onProgress: suspend (done: Int, total: Int) -> Unit = { _, _ -> },
         onFound: suspend () -> Unit = {},
-    ): ScanSummary = coroutineScope {
+    ): ScanSummary {
         val all = DownloadManager.allDownloadInfoList.toList()
         val byGid = all.associateBy { it.gid }
         val pending = all.filter { it.updateState == DownloadInfo.UPDATE_STATE_UNKNOWN }
-        if (pending.isEmpty()) return@coroutineScope ScanSummary(0, 0, false)
+            .sortedBy { it.time }
+        if (pending.isEmpty()) return ScanSummary(0, 0, false)
 
         val total = pending.size
-        val done = AtomicInteger(0)
-        val found = AtomicInteger(0)
+        var done = 0
+        var found = 0
         val quotaReached = AtomicBoolean(false)
 
-        // Network throttle shared by all workers: global request pacing plus a
-        // small concurrency limit. Download delay is in milliseconds.
-        val delayMs = Settings.downloadDelay.coerceAtLeast(0).toLong()
-        val pace = Mutex()
-        var lastRequest = TimeSource.Monotonic.markNow()
-        val semaphore = Semaphore(MAX_CONCURRENT)
-
-        suspend fun requestScanInfo(info: DownloadInfo): GalleryDetailParser.ScanInfo? {
-            if (quotaReached.get()) return null
-            val token = info.token ?: return null
-            return semaphore.withPermit {
-                pace.withLock {
-                    val wait = delayMs - lastRequest.elapsedNow().inWholeMilliseconds
-                    if (wait > 0) delay(wait)
-                    lastRequest = TimeSource.Monotonic.markNow()
-                }
-                if (quotaReached.get()) return@withPermit null
-                try {
-                    EhEngine.getGalleryScanInfo(info.gid, token)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Throwable) {
-                    if (isQuotaExceeded(e)) quotaReached.set(true)
-                    Log.w(TAG, "Failed to scan ${info.gid}", e)
-                    null
-                }
-            }
-        }
-
-        fun markOld(old: DownloadInfo, newerGid: Long): Boolean {
-            if (old.updateState == DownloadInfo.UPDATE_STATE_HAS_NEWER && old.newerGid == newerGid) return false
-            old.updateState = DownloadInfo.UPDATE_STATE_HAS_NEWER
-            old.newerGid = newerGid
-            EhDB.putDownloadInfo(old)
-            found.incrementAndGet()
-            return true
-        }
-
-        // normalized title -> downloads, for the reverse lookup fallback
-        val byNormalizedTitle = HashMap<String, MutableList<DownloadInfo>>()
-        for (item in all) {
-            for (key in normalizedTitles(item)) {
-                byNormalizedTitle.getOrPut(key) { mutableListOf() }.add(item)
-            }
-        }
-
-        val jobs = pending.map { info ->
-            async {
-                val scan = requestScanInfo(info)
-                var changed = false
-                if (scan != null) {
-                    val newerGids = scan.newerVersions.map { it.gid }
-                        .filter { it != info.gid && byGid.containsKey(it) }
-                    if (newerGids.isNotEmpty()) {
-                        changed = markOld(info, newerGids.first()) || changed
-                    } else if (info.updateState == DownloadInfo.UPDATE_STATE_UNKNOWN) {
-                        info.updateState = DownloadInfo.UPDATE_STATE_NONE
-                        EhDB.putDownloadInfo(info)
-                    }
-                    // The Parent field of a newly downloaded gallery points to
-                    // the older version it is an upgrade of.
-                    scan.parentGid?.let { byGid[it] }?.let { parent ->
-                        if (parent.gid != info.gid &&
-                            parent.updateState != DownloadInfo.UPDATE_STATE_HAS_NEWER
-                        ) {
-                            changed = markOld(parent, info.gid) || changed
+        for (info in pending) {
+            if (info.updateState == DownloadInfo.UPDATE_STATE_UNKNOWN) {
+                val token = info.token
+                if (token != null) {
+                    val result = fetchScanInfo(info.gid, token)
+                    val scan = result.getOrNull()
+                    if (scan != null) {
+                        val n = applyScan(info, scan, byGid)
+                        if (n > 0) {
+                            found += n
+                            onFound()
                         }
-                    }
-                    // Fallback: an already-analyzed gallery with the same
-                    // normalized title might actually point to this one.
-                    if (newerGids.isEmpty()) {
-                        val candidates = normalizedTitles(info)
-                            .flatMap { byNormalizedTitle[it].orEmpty() }
-                            .filter { it.gid != info.gid && it.updateState == DownloadInfo.UPDATE_STATE_NONE }
-                            .distinctBy { it.gid }
-                            .take(MAX_TITLE_CANDIDATES)
-                        for (candidate in candidates) {
-                            val candidateScan = requestScanInfo(candidate) ?: continue
-                            if (candidateScan.newerVersions.any { it.gid == info.gid }) {
-                                changed = markOld(candidate, info.gid) || changed
-                            }
+                    } else {
+                        val e = result.exceptionOrNull()
+                        if (e != null) {
+                            if (isQuotaExceeded(e)) quotaReached.set(true)
+                            Log.w(TAG, "Failed to scan ${info.gid}", e)
                         }
                     }
                 }
-                if (changed) onFound()
-                onProgress(done.incrementAndGet(), total)
             }
+            done++
+            onProgress(done, total)
+            if (quotaReached.get()) break
         }
-        jobs.awaitAll()
-        ScanSummary(total, found.get(), quotaReached.get())
+        return ScanSummary(total, found, quotaReached.get())
     }
 
-    private val PATTERN_TAG = Regex("""\[[^\]]*]|\([^()]*\)|【[^】]*】|（[^）]*）""")
-    private val PATTERN_SPACE = Regex("""\s+""")
+    /**
+     * Called when a new download is added: the Parent field of its detail page
+     * points to the older version it is an upgrade of. Walk that chain (at most
+     * [MAX_PARENT_DEPTH] steps) and mark any downloaded ancestor as an old
+     * version of [info].
+     */
+    fun onDownloadAdded(info: DownloadInfo) {
+        if (info.token == null) return
+        launchIO {
+            runSuspendCatching { checkDownloaded(info) }.onFailure {
+                Log.w(TAG, "Failed to check new download ${info.gid}", it)
+            }
+        }
+    }
 
-    private fun normalizeTitle(title: String?): String = title
-        ?.let { PATTERN_TAG.replace(it, " ") }
-        ?.let { PATTERN_SPACE.replace(it, " ") }
-        ?.trim()
-        ?.lowercase()
-        .orEmpty()
+    private suspend fun checkDownloaded(newInfo: DownloadInfo) {
+        val token = newInfo.token ?: return
+        val scan = fetchScanInfo(newInfo.gid, token).getOrNull() ?: return
+        val byGid = DownloadManager.allDownloadInfoList.associateBy { it.gid }
 
-    private fun normalizedTitles(info: DownloadInfo): List<String> = buildList {
-        normalizeTitle(info.title).takeIf { it.isNotEmpty() }?.let(::add)
-        normalizeTitle(info.titleJpn).takeIf { it.isNotEmpty() }?.let(::add)
+        applyScan(newInfo, scan, byGid)
+
+        var parent = scan.parent
+        var depth = 0
+        while (parent != null && depth < MAX_PARENT_DEPTH) {
+            byGid[parent.gid]?.let { markOld(it, newInfo.gid, newInfo.token, newInfo.title) }
+            val next = fetchScanInfo(parent.gid, parent.token).getOrNull() ?: break
+            parent = next.parent
+            depth++
+        }
+        if (newInfo.updateState == DownloadInfo.UPDATE_STATE_UNKNOWN) markNone(newInfo)
+    }
+
+    /** Applies one detail page result to the download entries. Returns how many were changed. */
+    private fun applyScan(info: DownloadInfo, scan: GalleryDetailParser.ScanInfo, byGid: Map<Long, DownloadInfo>): Int {
+        var found = 0
+        val newer = scan.newerVersions
+        if (newer.isNotEmpty()) {
+            // "Newer Version" list: the one with the latest posted date is the current latest version
+            val latest = newer.maxByOrNull { it.posted.orEmpty() } ?: newer.last()
+            for (g in newer) {
+                if (g.gid == info.gid) continue
+                val other = byGid[g.gid] ?: continue
+                if (g.gid == latest.gid) {
+                    if (markNone(other)) found++
+                } else if (markOld(other, latest.gid, latest.token, latest.title)) {
+                    found++
+                }
+            }
+            if (markOld(info, latest.gid, latest.token, latest.title)) found++
+        } else if (info.updateState == DownloadInfo.UPDATE_STATE_UNKNOWN && markNone(info)) {
+            found++
+        }
+
+        scan.parent?.let { byGid[it.gid] }?.let { parent ->
+            if (parent.gid != info.gid && parent.updateState != DownloadInfo.UPDATE_STATE_HAS_NEWER) {
+                if (markOld(parent, info.gid, info.token, info.title)) found++
+            }
+        }
+        return found
+    }
+
+    private suspend fun fetchScanInfo(gid: Long, token: String): Result<GalleryDetailParser.ScanInfo> {
+        pace()
+        return runSuspendCatching { EhEngine.getGalleryScanInfo(gid, token) }
+    }
+
+    private fun markOld(old: DownloadInfo, newerGid: Long, newerToken: String?, newerTitle: String?): Boolean {
+        if (old.updateState == DownloadInfo.UPDATE_STATE_HAS_NEWER &&
+            old.newerGid == newerGid &&
+            old.newerToken == newerToken &&
+            old.newerTitle == newerTitle
+        ) {
+            return false
+        }
+        old.updateState = DownloadInfo.UPDATE_STATE_HAS_NEWER
+        old.newerGid = newerGid
+        old.newerToken = newerToken
+        old.newerTitle = newerTitle
+        EhDB.putDownloadInfo(old)
+        return true
+    }
+
+    private fun markNone(info: DownloadInfo): Boolean {
+        if (info.updateState == DownloadInfo.UPDATE_STATE_NONE) return false
+        info.updateState = DownloadInfo.UPDATE_STATE_NONE
+        info.newerGid = null
+        info.newerToken = null
+        info.newerTitle = null
+        EhDB.putDownloadInfo(info)
+        return true
     }
 
     /** 509 error / quota exceeded, as thrown by [EhEngine]. */

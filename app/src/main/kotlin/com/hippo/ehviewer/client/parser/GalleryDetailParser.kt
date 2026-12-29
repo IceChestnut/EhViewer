@@ -267,26 +267,26 @@ object GalleryDetailParser {
 
     /**
      * Info the old-version scanner needs from a gallery detail page: the
-     * "Newer Version" list and the gid of the parent gallery (the older
-     * version this gallery is a newer version of).
+     * "Newer Version" list and the parent gallery (the older version this
+     * gallery is a newer version of).
      */
     class ScanInfo(
         val newerVersions: List<GalleryInfo>,
-        val parentGid: Long?,
+        val parent: GalleryDetailUrlParser.Result?,
     )
 
     fun parseScanInfo(body: String): ScanInfo {
         val d = Jsoup.parse(body)
         val gnd = d.getElementById("gnd")
         val newer = if (gnd != null) parseNewerVersions(gnd, body) else emptyList()
-        return ScanInfo(newer, parseParentGid(d))
+        return ScanInfo(newer, parseParent(d))
     }
 
-    private fun parseParentGid(d: Document): Long? {
+    private fun parseParent(d: Document): GalleryDetailUrlParser.Result? {
         for (td in d.select("td.gdt1")) {
             if (!td.text().trim().startsWith("Parent")) continue
             val link = td.parent()?.selectFirst("a") ?: return null
-            return GalleryDetailUrlParser.parse(link.attr("href"))?.gid
+            return GalleryDetailUrlParser.parse(link.attr("href"))
         }
         return null
     }

@@ -26,7 +26,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [BookmarkInfo::class, DownloadInfo::class, DownloadLabel::class, DownloadDirname::class, Filter::class, HistoryInfo::class, LocalFavoriteInfo::class, QuickSearch::class],
-    version = 5,
+    version = 6,
     exportSchema = false,
 )
 abstract class EhDatabase : RoomDatabase() {
@@ -55,10 +55,19 @@ internal val MIGRATION_4_5 = object : Migration(4, 5) {
     }
 }
 
+internal val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE DOWNLOADS ADD COLUMN `NEWER_TITLE` TEXT")
+        db.execSQL("ALTER TABLE DOWNLOADS ADD COLUMN `NEWER_TOKEN` TEXT")
+    }
+}
+
+internal val MAIN_DB_MIGRATIONS = arrayOf<Migration>(MIGRATION_4_5, MIGRATION_5_6)
+
 fun buildMainDB(context: Context): EhDatabase {
     // TODO: Remove allowMainThreadQueries
     return Room.databaseBuilder(context, EhDatabase::class.java, "eh.db")
         .allowMainThreadQueries()
-        .addMigrations(MIGRATION_4_5)
+        .addMigrations(*MAIN_DB_MIGRATIONS)
         .build()
 }

@@ -50,6 +50,13 @@ class DownloadInfo() : BaseGalleryInfo() {
     @ColumnInfo(name = "NEWER_GID")
     var newerGid: Long? = null
 
+    /** Title and token of [newerGid], so a not-downloaded latest version can still be shown. */
+    @ColumnInfo(name = "NEWER_TITLE")
+    var newerTitle: String? = null
+
+    @ColumnInfo(name = "NEWER_TOKEN")
+    var newerToken: String? = null
+
     @Ignore
     var speed: Long = 0
 

@@ -127,6 +127,7 @@
     <string name="download_clean_old_versions_clean_selected">清理已選 (%d)</string>
     <string name="download_clean_old_versions_old_tag">舊版本</string>
     <string name="download_clean_old_versions_group_old_count">舊版本：%d 個</string>
+    <string name="download_clean_old_versions_not_downloaded">最新版未下載</string>
     <string name="download_clean_old_versions_view_detail">查看詳情</string>
     <string name="download_clean_old_versions_stop">停止</string>
     <string name="download_remove_dialog_title">移除下載項</string>

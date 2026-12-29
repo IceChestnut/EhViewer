@@ -30,7 +30,7 @@ import com.hippo.ehviewer.dao.EhDatabase
 import com.hippo.ehviewer.dao.Filter
 import com.hippo.ehviewer.dao.HistoryInfo
 import com.hippo.ehviewer.dao.LocalFavoriteInfo
-import com.hippo.ehviewer.dao.MIGRATION_4_5
+import com.hippo.ehviewer.dao.MAIN_DB_MIGRATIONS
 import com.hippo.ehviewer.dao.QuickSearch
 import com.hippo.ehviewer.download.DownloadManager
 import com.hippo.unifile.UniFile
@@ -395,7 +395,7 @@ object EhDB {
         val tmpDBName = "tmp.db"
         runCatching {
             val oldDB = databaseBuilder(context, EhDatabase::class.java, tmpDBName)
-                .addMigrations(MIGRATION_4_5)
+                .addMigrations(*MAIN_DB_MIGRATIONS)
                 .createFromInputStream { context.contentResolver.openInputStream(uri) }.build()
             // Download label
             val manager = DownloadManager

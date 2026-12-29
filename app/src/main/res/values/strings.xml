@@ -395,6 +395,7 @@
     <string name="download_clean_old_versions_clean_selected">Clean selected (%d)</string>
     <string name="download_clean_old_versions_old_tag">Old version</string>
     <string name="download_clean_old_versions_group_old_count">Old versions: %d</string>
+    <string name="download_clean_old_versions_not_downloaded">Latest not downloaded</string>
     <string name="download_clean_old_versions_view_detail">View detail</string>
     <string name="download_clean_old_versions_stop">Stop</string>
     <!-- Download Fab Action -->

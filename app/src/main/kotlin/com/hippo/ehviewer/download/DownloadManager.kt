@@ -275,6 +275,9 @@ object DownloadManager : OnSpiderListener {
 
             // Add it to history
             EhDB.putHistoryInfo(info)
+
+            // Check whether this new download is a newer version of an older download
+            OldVersionCleaner.onDownloadAdded(info)
         }
     }
 

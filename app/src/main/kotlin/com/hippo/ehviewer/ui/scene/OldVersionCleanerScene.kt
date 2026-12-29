@@ -34,6 +34,7 @@ import com.hippo.app.CheckBoxDialogBuilder
 import com.hippo.ehviewer.R
 import com.hippo.ehviewer.Settings
 import com.hippo.ehviewer.client.EhUtils
+import com.hippo.ehviewer.client.data.GalleryInfo
 import com.hippo.ehviewer.client.getThumbKey
 import com.hippo.ehviewer.dao.DownloadInfo
 import com.hippo.ehviewer.download.DownloadManager
@@ -70,7 +71,12 @@ class OldVersionCleanerScene : ToolbarScene() {
     private var scanJob: Job? = null
 
     private sealed class Row {
-        class Group(val newest: DownloadInfo, val oldVersions: List<DownloadInfo>, val expanded: Boolean) : Row()
+        class Group(
+            val newest: GalleryInfo,
+            val newestDownloaded: Boolean,
+            val oldVersions: List<DownloadInfo>,
+            val expanded: Boolean,
+        ) : Row()
 
         class Old(val old: DownloadInfo) : Row()
     }
@@ -134,7 +140,7 @@ class OldVersionCleanerScene : ToolbarScene() {
         val list = ArrayList<Row>()
         for (group in groups) {
             val isExpanded = group.newest.gid in expanded
-            list.add(Row.Group(group.newest, group.oldVersions, isExpanded))
+            list.add(Row.Group(group.newest, group.newestDownloaded, group.oldVersions, isExpanded))
             if (isExpanded) {
                 for (old in group.oldVersions) list.add(Row.Old(old))
             }
@@ -248,7 +254,7 @@ class OldVersionCleanerScene : ToolbarScene() {
             .show()
     }
 
-    private fun showDetail(info: DownloadInfo) {
+    private fun showDetail(info: GalleryInfo) {
         val context = context ?: return
         val message = buildString {
             append(getString(R.string.key_gid)).append(": ").append(info.gid).append('\n')
@@ -259,7 +265,7 @@ class OldVersionCleanerScene : ToolbarScene() {
             append(getString(R.string.key_posted)).append(": ").append(info.posted ?: "").append('\n')
             append(getString(R.string.key_rating)).append(": ").append(info.rating).append('\n')
             append(getString(R.string.key_language)).append(": ").append(info.simpleLanguage ?: "").append('\n')
-            info.newerGid?.let { newerGid ->
+            (info as? DownloadInfo)?.newerGid?.let { newerGid ->
                 DownloadManager.getDownloadInfo(newerGid)?.let { newer ->
                     append('\n').append(getString(R.string.download_clean_old_versions_new_version, EhUtils.getSuitableTitle(newer)))
                 }
@@ -273,7 +279,7 @@ class OldVersionCleanerScene : ToolbarScene() {
             .show()
     }
 
-    private fun openGalleryDetail(info: DownloadInfo) {
+    private fun openGalleryDetail(info: GalleryInfo) {
         val args = Bundle().apply {
             putString(GalleryDetailScene.KEY_ACTION, GalleryDetailScene.ACTION_GALLERY_INFO)
             putParcelable(GalleryDetailScene.KEY_GALLERY_INFO, info)
@@ -322,8 +328,14 @@ class OldVersionCleanerScene : ToolbarScene() {
                     holder.arrow.text = if (row.expanded) "▾" else "▸"
                     holder.arrow.setOnClickListener { toggleGroup(row.newest.gid) }
                     bindInfo(holder, row.newest)
-                    holder.oldState.text =
-                        getString(R.string.download_clean_old_versions_group_old_count, row.oldVersions.size)
+                    holder.oldState.text = getString(
+                        R.string.download_clean_old_versions_group_old_count,
+                        row.oldVersions.size,
+                    ) + if (row.newestDownloaded) {
+                        ""
+                    } else {
+                        " · " + getString(R.string.download_clean_old_versions_not_downloaded)
+                    }
                     holder.itemView.setOnClickListener { showDetail(row.newest) }
                 }
                 is Row.Old -> {
@@ -342,13 +354,24 @@ class OldVersionCleanerScene : ToolbarScene() {
             }
         }
 
-        private fun bindInfo(holder: OldVersionHolder, info: DownloadInfo) {
-            info.thumb?.let { holder.thumb.load(getThumbKey(info.gid), encodeMagicRequest(info), hardware = false) }
+        private fun bindInfo(holder: OldVersionHolder, info: GalleryInfo) {
+            if (info is DownloadInfo) {
+                info.thumb?.let {
+                    holder.thumb.load(getThumbKey(info.gid), encodeMagicRequest(info), hardware = false)
+                }
+                holder.uploader.isVisible = true
+                holder.rating.isVisible = true
+                holder.category.isVisible = true
+                holder.uploader.text = info.uploader
+                holder.rating.rating = info.rating
+                holder.category.text = EhUtils.getCategory(info.category)
+                holder.category.setBackgroundColor(EhUtils.getCategoryColor(info.category))
+            } else {
+                holder.uploader.isVisible = false
+                holder.rating.isVisible = false
+                holder.category.isVisible = false
+            }
             holder.title.text = EhUtils.getSuitableTitle(info)
-            holder.uploader.text = info.uploader
-            holder.rating.rating = info.rating
-            holder.category.text = EhUtils.getCategory(info.category)
-            holder.category.setBackgroundColor(EhUtils.getCategoryColor(info.category))
         }
     }
 }
