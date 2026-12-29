@@ -39,11 +39,11 @@ import com.hippo.ehviewer.dao.DownloadInfo
 import com.hippo.ehviewer.download.DownloadManager
 import com.hippo.ehviewer.download.OldVersionCleaner
 import com.hippo.ehviewer.spider.DownloadInfoMagics.encodeMagicRequest
-import com.hippo.ehviewer.widget.LoadImageView
 import com.hippo.ehviewer.widget.SimpleRatingView
 import com.hippo.scene.Announcer
 import com.hippo.util.launchIO
 import com.hippo.util.withUIContext
+import com.hippo.widget.LoadImageView
 import com.hippo.yorozuya.ViewUtils
 import kotlinx.coroutines.Job
 
