@@ -28,6 +28,7 @@ import com.hippo.ehviewer.client.data.GalleryInfo
 import com.hippo.ehviewer.client.data.GalleryTagGroup
 import com.hippo.ehviewer.client.data.PreviewSet
 import com.hippo.ehviewer.client.exception.EhException
+import com.hippo.ehviewer.client.exception.GalleryNotAvailableException
 import com.hippo.ehviewer.client.exception.InsufficientFundsException
 import com.hippo.ehviewer.client.exception.NotLoggedInException
 import com.hippo.ehviewer.client.exception.ParseException
@@ -97,7 +98,7 @@ private fun rethrowExactly(code: Int, body: String, e: Throwable) {
     if (body.contains("Gallery Not Available - ")) {
         val error = GalleryNotAvailableParser.parse(body)
         if (!error.isNullOrBlank()) {
-            throw EhException(error)
+            throw GalleryNotAvailableException(error)
         }
     }
 
@@ -265,7 +266,7 @@ object EhEngine {
     }
 
     suspend fun getGalleryScanInfo(gid: Long, token: String): GalleryDetailParser.ScanInfo {
-        val url = EhUrl.getGalleryDetailUrl(gid, token, 0, false, true)
+        val url = EhUrl.getGalleryDetailUrl(gid, token)
         Log.d(TAG, url)
         return EhRequestBuilder(url, EhUrl.referer).executeAndParsingWith {
             GalleryDetailParser.parseScanInfo(this)

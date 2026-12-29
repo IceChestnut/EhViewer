@@ -239,15 +239,6 @@ object GalleryDetailParser {
         }
     }
 
-    /**
-     * Parses the "Newer Version" block of a gallery detail page.
-     */
-    fun parseNewerVersions(body: String): List<GalleryInfo> {
-        val d = Jsoup.parse(body)
-        val gnd = d.getElementById("gnd") ?: return emptyList()
-        return parseNewerVersions(gnd, body)
-    }
-
     private fun parseNewerVersions(gnd: Element, body: String): List<GalleryInfo> {
         val dates = PATTERN_NEWER_DATE.findAll(body).map { it.groupValues[1] }.toList()
         val result = ArrayList<GalleryInfo>()
@@ -275,7 +266,18 @@ object GalleryDetailParser {
         val parent: GalleryDetailUrlParser.Result?,
     )
 
+    @Throws(EhException::class)
     fun parseScanInfo(body: String): ScanInfo {
+        if (body.contains(OFFENSIVE_STRING)) {
+            throw OffensiveException()
+        }
+        if (body.contains(PINING_STRING)) {
+            throw PiningException()
+        }
+        PATTERN_ERROR.find(body)?.run { throw EhException(groupValues[1]) }
+        if (!PATTERN_DETAIL.containsMatchIn(body)) {
+            throw ParseException("Can't parse gallery detail")
+        }
         val d = Jsoup.parse(body)
         val gnd = d.getElementById("gnd")
         val newer = if (gnd != null) parseNewerVersions(gnd, body) else emptyList()

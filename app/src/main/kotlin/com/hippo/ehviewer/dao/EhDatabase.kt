@@ -44,14 +44,6 @@ internal val MIGRATION_4_5 = object : Migration(4, 5) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE DOWNLOADS ADD COLUMN `UPDATE_STATE` INTEGER NOT NULL DEFAULT -1")
         db.execSQL("ALTER TABLE DOWNLOADS ADD COLUMN `NEWER_GID` INTEGER")
-        // Seed from the offline pre-analysis candidate table when it exists:
-        // candidates stay "not analyzed", everything else is treated as analyzed.
-        val hasCandidates = db.query(
-            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'OLD_VERSION_CANDIDATE'",
-        ).use { it.moveToFirst() }
-        if (hasCandidates) {
-            db.execSQL("UPDATE DOWNLOADS SET `UPDATE_STATE` = 0 WHERE GID NOT IN (SELECT GID FROM OLD_VERSION_CANDIDATE)")
-        }
     }
 }
 

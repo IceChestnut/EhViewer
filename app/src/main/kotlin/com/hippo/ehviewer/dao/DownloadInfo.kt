@@ -41,7 +41,8 @@ class DownloadInfo() : BaseGalleryInfo() {
 
     /**
      * Result of the old-version analysis.
-     * -1 = not analyzed yet, 0 = analyzed, no newer version, 1 = analyzed, has a newer version (to clean)
+     * -1 = not analyzed yet, 0 = analyzed, no newer version, 1 = analyzed, has a newer version (to clean),
+     * 2 = gallery unavailable / removed
      */
     @ColumnInfo(name = "UPDATE_STATE", defaultValue = "-1")
     var updateState: Int = UPDATE_STATE_UNKNOWN
@@ -87,5 +88,6 @@ class DownloadInfo() : BaseGalleryInfo() {
         const val UPDATE_STATE_UNKNOWN = -1
         const val UPDATE_STATE_NONE = 0
         const val UPDATE_STATE_HAS_NEWER = 1
+        const val UPDATE_STATE_UNAVAILABLE = 2
     }
 }
